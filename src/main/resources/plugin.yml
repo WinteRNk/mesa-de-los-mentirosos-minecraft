@@ -1,0 +1,16 @@
+name: MesaDeLosMentirosos
+version: '2.0.7'
+main: mesa.MentirososPlugin
+api-version: '26.2'
+description: Juego de cartas y faroles para 2 a 4 participantes.
+commands:
+  mentirosos:
+    description: Administra la mesa o abre la mano privada.
+    usage: /mentirosos [crear|retirar|unir|iniciar|salir|ayuda]
+permissions:
+  mentirosos.jugar:
+    description: Permite unirse y jugar.
+    default: true
+  mentirosos.admin:
+    description: Permite colocar o retirar la mesa.
+    default: op
