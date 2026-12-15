@@ -84,9 +84,7 @@ final class HandMenu implements Listener {
 
     private void render(Menu menu) {
         Game table = menu.game;
-        if (menu.revision != table.revision()) {
-            menu.revision = table.revision();
-        }
+        menu.revision = table.revision();
         Inventory view = menu.inventory;
         view.clear();
         int seat = 1;

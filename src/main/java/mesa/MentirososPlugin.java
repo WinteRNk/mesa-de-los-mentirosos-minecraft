@@ -6,22 +6,23 @@ import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.entity.Interaction;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.player.PlayerInteractAtEntityEvent;
-import org.bukkit.event.player.PlayerTeleportEvent;
-import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class MentirososPlugin extends JavaPlugin implements Listener {
@@ -151,7 +152,7 @@ public final class MentirososPlugin extends JavaPlugin implements Listener {
         event.setCancelled(true);
         Player player = event.getPlayer();
         if (event.getHand() != EquipmentSlot.HAND || !model.near(player) || !player.hasPermission(PERMISSION)
-            || player.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
+            || player.getGameMode() == GameMode.SPECTATOR) return;
         UUID id = player.getUniqueId();
         UUID target = event.getRightClicked().getUniqueId();
         long now = System.nanoTime();
@@ -159,27 +160,30 @@ public final class MentirososPlugin extends JavaPlugin implements Listener {
         if (last != null && target.equals(last.target()) && now - last.time() < 120_000_000L) return;
         lastClicks.put(id, new TableClick(target, now));
         try {
-            if (!table.contains(id)) {
-                if (control.seat() >= 0) join(player, control.seat());
-                return;
-            }
-            if (control.action() == TableAction.START) {
-                start(id);
-                return;
-            }
-            if (control.seat() != seats.get(id)) return;
-            if (control.action() == TableAction.LEAVE) {
-                depart(id, "abandonó la mesa.");
-                handMenu.close(player);
-                tell(player, "Saliste de la mesa.");
-                return;
-            }
-            if (control.action() != TableAction.JOIN) act(player, control.action(), control.cardIndex());
+            runControl(player, control);
         } catch (IllegalArgumentException error) {
             tell(player, error.getMessage());
         } catch (IllegalStateException error) {
             recover(error);
         }
+    }
+
+    private void runControl(Player player, PaperTable.Control control) {
+        UUID id = player.getUniqueId();
+        if (!table.contains(id)) {
+            if (control.seat() >= 0) join(player, control.seat());
+            return;
+        }
+        if (control.action() == TableAction.START) {
+            start(id);
+            return;
+        }
+        if (control.seat() != seats.get(id)) return;
+        if (control.action() == TableAction.LEAVE) {
+            leaveTable(player);
+            return;
+        }
+        if (control.action() != TableAction.JOIN) act(player, control.action(), control.cardIndex());
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -230,11 +234,7 @@ public final class MentirososPlugin extends JavaPlugin implements Listener {
                 }
                 case "retirar" -> {
                     requireAdmin(player);
-                    if (table != null && table.running()) throw new IllegalArgumentException("Espera a que termine la partida.");
-                    clearTable();
-                    getConfig().set("mesa", null);
-                    saveConfig();
-                    tell(player, "Mesa retirada.");
+                    removeTable(player);
                 }
                 case "unir" -> {
                     if (model == null || !model.near(player)) {
@@ -245,9 +245,7 @@ public final class MentirososPlugin extends JavaPlugin implements Listener {
                 case "iniciar" -> start(id);
                 case "salir" -> {
                     requireMember(id);
-                    depart(id, "abandonó la mesa.");
-                    handMenu.close(player);
-                    tell(player, "Saliste de la mesa.");
+                    leaveTable(player);
                 }
                 case "mesa" -> {
                     requireMember(id);
@@ -262,6 +260,20 @@ public final class MentirososPlugin extends JavaPlugin implements Listener {
             recover(e);
         }
         return true;
+    }
+
+    private void removeTable(Player player) {
+        if (table != null && table.running()) throw new IllegalArgumentException("Espera a que termine la partida.");
+        clearTable();
+        getConfig().set("mesa", null);
+        saveConfig();
+        tell(player, "Mesa retirada.");
+    }
+
+    private void leaveTable(Player player) {
+        depart(player.getUniqueId(), "abandonó la mesa.");
+        handMenu.close(player);
+        tell(player, "Saliste de la mesa.");
     }
 
     private void help(Player player) {

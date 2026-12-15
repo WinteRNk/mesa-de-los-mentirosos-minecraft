@@ -1,5 +1,5 @@
 name: MesaDeLosMentirosos
-version: '2.0.7'
+version: '2.0.8'
 main: mesa.MentirososPlugin
 api-version: '26.2'
 description: Juego de cartas y faroles para 2 a 4 participantes.
