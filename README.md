@@ -16,5 +16,3 @@ La apariencia básica funciona sin paquete de recursos. Este ZIP no incluye un p
 Con JDK 25 y Maven, ejecuta `mvn clean package`. El JAR queda en `target/`. Paper proporciona las dependencias de ejecución.
 
 Consulta [PRUEBAS.md](PRUEBAS.md) para ver qué se verificó y qué falta probar en juego.
-
-Proyecto independiente de Winter’s Lab.
